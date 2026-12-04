@@ -89,20 +89,29 @@ test('ordinary updates wait three days by default', () => {
   assert.equal(preset.automerge, false);
 });
 
-for (const updateType of ['minor', 'patch', 'lockFileMaintenance']) {
-  test(`${updateType} updates merge themselves`, async () => {
+for (const updateType of ['minor', 'patch', 'digest', 'pin', 'pinDigest', 'lockFileMaintenance']) {
+  test(`${updateType} updates merge themselves with the routine label`, async () => {
     const result = await apply({ packageName: 'unrelated-package', updateType });
     assert.equal(result.automerge, true);
+    assert.deepEqual(result.addLabels, ['routine']);
   });
 }
 
-test('majors still wait for review', async () => {
+test('majors still wait for review without the routine label', async () => {
   const result = await apply({ packageName: 'unrelated-package', updateType: 'major' });
   assert.notEqual(result.automerge, true);
+  assert.equal(result.addLabels, undefined);
 });
 
-test('a consumer rule can keep its updates review-only', async () => {
-  const localRules = [{ matchUpdateTypes: ['minor', 'patch', 'lockFileMaintenance'], automerge: false }];
-  const result = await apply({ packageName: 'unrelated-package', updateType: 'patch' }, localRules);
+test('a consumer rule can keep its updates review-only and keeps the routine label', async () => {
+  const localRules = [{ matchUpdateTypes: ['minor', 'patch', 'digest', 'pin', 'pinDigest', 'lockFileMaintenance'], automerge: false }];
+  const result = await apply({ packageName: 'unrelated-package', updateType: 'digest' }, localRules);
   assert.equal(result.automerge, false);
+  assert.deepEqual(result.addLabels, ['routine']);
+});
+
+test('consumer labels add to the routine label', async () => {
+  const localRules = [{ matchManagers: ['npm'], addLabels: ['javascript'] }];
+  const result = await apply({ packageName: 'unrelated-package', updateType: 'patch' }, localRules);
+  assert.deepEqual(result.addLabels, ['routine', 'javascript']);
 });

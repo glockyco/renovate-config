@@ -25,9 +25,10 @@
       "groupName": "non-major dependencies"
     },
     {
-      "description": "Routine updates merge themselves once required checks pass and the release is three days old. Majors still wait for a person or a session.",
-      "matchUpdateTypes": ["minor", "patch", "lockFileMaintenance"],
-      "automerge": true
+      "description": "Routine updates merge themselves once required checks pass and the release is three days old. Majors still wait for a person or a session. The routine label tells tools that watch the repositories that a failing update has stalled, and stays when a consumer turns automerge off.",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
+      "automerge": true,
+      "addLabels": ["routine"]
     },
     {
       "description": "SvelteKit packages release from one repository. Adapter majors require the matching Kit major, but Renovate's monorepo list does not cover them.",
