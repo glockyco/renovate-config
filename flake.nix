@@ -45,6 +45,16 @@
             ${pkgs.renovate}/lib/node_modules/renovate ${./default.json}
           touch "$out"
         '';
+
+        # The consumer check reads checkouts through Git, so its tests build small repositories.
+        consumer = pkgs.runCommand "renovate-consumer-check" { nativeBuildInputs = [ pkgs.python3 pkgs.git ]; } ''
+          export HOME="$TMPDIR"
+          git config --global init.defaultBranch main
+          cp -r ${./scripts} scripts
+          cp -r ${./tests} tests
+          python3 -m unittest tests/test_check_consumer.py
+          touch "$out"
+        '';
       });
     };
 }

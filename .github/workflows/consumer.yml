@@ -1,0 +1,32 @@
+name: Renovate policy
+
+# Consumers call this job from their CI at a reviewed full commit SHA:
+#   renovate-policy:
+#     uses: glockyco/renovate-config/.github/workflows/consumer.yml@<sha>
+# It checks what Renovate cannot: package manager release-age gates for lock file
+# maintenance, and versions that must change together across files.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Renovate policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: consumer
+          persist-credentials: false
+      # The check comes from the same commit as this workflow, so a consumer's
+      # reviewed reference selects both.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: glockyco/renovate-config
+          ref: ${{ github.job_workflow_sha }}
+          path: policy
+          persist-credentials: false
+      - name: Check the consumer
+        run: python3 policy/scripts/check_consumer.py consumer
