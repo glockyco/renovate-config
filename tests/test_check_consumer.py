@@ -224,6 +224,21 @@ class CheckTest(unittest.TestCase):
         self.assertIn("windows/npm/package.json: pins OpenSpec 2.2.0", findings[0])
 
 
+class SpecialEntryTest(unittest.TestCase):
+    def test_submodules_and_symlinks_are_skipped(self):
+        repository = Repository({"renovate.json": renovate(), "package.json": "{}", "pnpm-lock.yaml": "", "pnpm-workspace.yaml": "minimumReleaseAge: 4320\n"})
+        try:
+            root = repository.root
+            commit = subprocess.run(["git", "hash-object", "-w", "--stdin"], cwd=root, input=b"x", capture_output=True, check=True).stdout.decode().strip()
+            subprocess.run(["git", "update-index", "--add", "--cacheinfo", f"160000,{commit},applications"], cwd=root, check=True)
+            (root / "applications").mkdir()
+            (root / "linked").symlink_to(root / "applications")
+            subprocess.run(["git", "add", "linked"], cwd=root, check=True)
+            self.assertEqual(repository.check(), [])
+        finally:
+            repository.close()
+
+
 class DurationTest(unittest.TestCase):
     def test_forms(self):
         self.assertEqual(duration_seconds("3 days"), 259200)

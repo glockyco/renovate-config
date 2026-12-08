@@ -110,9 +110,14 @@ class Checkout:
     def __init__(self, root: Path) -> None:
         self.root = root
         listed = subprocess.run(
-            ["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True
+            ["git", "ls-files", "--stage", "-z"], cwd=root, check=True, capture_output=True
         ).stdout.decode()
-        self.files = sorted(name for name in listed.split("\0") if name)
+        # Keep regular files. Submodules and symbolic links have no content of this repository to read.
+        self.files = sorted(
+            entry.split("\t", 1)[1]
+            for entry in listed.split("\0")
+            if entry and entry.split(" ", 1)[0] in ("100644", "100755")
+        )
         self.file_set = set(self.files)
 
     def text(self, name: str) -> str | None:
