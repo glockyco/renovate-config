@@ -32,7 +32,14 @@
     },
     {
       "description": "Routine updates merge themselves once required checks pass and the release is three days old. Majors still wait for a person or a session. The routine label tells tools that watch the repositories that a failing update has stalled, and stays when a consumer turns automerge off.",
-      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest", "lockFileMaintenance"],
+      "automerge": true,
+      "addLabels": ["routine"]
+    },
+    {
+      "description": "A pin is routine when it keeps the major version of the current value. A pin selects the newest release the current value allows, and an open range or a bare NuGet minimum allows new majors, so such a pin is a major upgrade and waits for review.",
+      "matchUpdateTypes": ["pin"],
+      "matchJsonata": ["$number($match(currentValue, /[0-9]+/, 1).match) = newMajor"],
       "automerge": true,
       "addLabels": ["routine"]
     },
