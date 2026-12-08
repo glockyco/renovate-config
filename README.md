@@ -20,7 +20,7 @@ The preset does not install or enable Renovate. Once Renovate is enabled, it use
 
 ## Release age and automerge
 
-Renovate proposes a release only once it is three days old. Routine updates, which are minor, patch, digest, pin and lock file maintenance updates, then merge themselves when the repository's required checks pass, and majors wait for review. Turn on "Allow auto-merge" in the repository's settings, so GitHub merges as soon as the checks pass. A repository that must review every update, for example because a change needs acceptance on a workstation, sets `"automerge": false` in a local package rule.
+Renovate proposes a release only once it is three days old. Routine updates, which are minor, patch, digest, pin and lock file maintenance updates, then merge themselves when the repository's required checks pass, and majors wait for review. A pin counts as routine only while it keeps the major version of the current value: a bare NuGet version or an open range such as `>=1.0` allows newer majors, and a pin to one of them waits for review. Turn on "Allow auto-merge" in the repository's settings, so GitHub merges as soon as the checks pass. A repository that must review every update, for example because a change needs acceptance on a workstation, sets `"automerge": false` in a local package rule.
 
 Routine pull requests carry the `routine` label, also where a repository turns automerge off. A routine update that keeps failing its checks has stalled, while a major waits for a deliberate upgrade. Workbench relies on the label to tell them apart.
 

@@ -89,11 +89,27 @@ test('ordinary updates wait three days by default', () => {
   assert.equal(preset.automerge, false);
 });
 
-for (const updateType of ['minor', 'patch', 'digest', 'pin', 'pinDigest', 'lockFileMaintenance']) {
+for (const updateType of ['minor', 'patch', 'digest', 'pinDigest', 'lockFileMaintenance']) {
   test(`${updateType} updates merge themselves with the routine label`, async () => {
     const result = await apply({ packageName: 'unrelated-package', updateType });
     assert.equal(result.automerge, true);
     assert.deepEqual(result.addLabels, ['routine']);
+  });
+}
+
+for (const [datasource, currentValue, newMajor] of [['npm', '^4.11.1', 4], ['npm', '~1.2.0', 1], ['nuget', '10.0.14', 10], ['pypi', '>=0.16.0', 0]]) {
+  test(`a ${datasource} pin of ${currentValue} within major ${newMajor} merges itself with the routine label`, async () => {
+    const result = await apply({ datasource, packageName: 'unrelated-package', updateType: 'pin', isPin: true, currentValue, newMajor });
+    assert.equal(result.automerge, true);
+    assert.deepEqual(result.addLabels, ['routine']);
+  });
+}
+
+for (const [datasource, currentValue, newMajor] of [['nuget', '10.0.14', 11], ['nuget', '2.0.14', 3], ['pypi', '>=0.16.0', 1], ['npm', '>=1.0.0', 3], ['npm', '*', 3]]) {
+  test(`a ${datasource} pin of ${currentValue} to major ${newMajor} waits for review without the routine label`, async () => {
+    const result = await apply({ datasource, packageName: 'unrelated-package', updateType: 'pin', isPin: true, currentValue, newMajor });
+    assert.notEqual(result.automerge, true);
+    assert.equal(result.addLabels, undefined);
   });
 }
 
