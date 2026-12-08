@@ -43,10 +43,31 @@ If a manager cannot enforce the repository's release-age policy, disable lock fi
 
 Replace the example manager with the affected manager. Keep supported managers enabled so their package-manager age gates can govern maintenance.
 
+## Check a repository
+
+Renovate cannot see whether a package manager holds back new releases, or whether a version it updates in one file must match another file. Call the [consumer workflow](.github/workflows/consumer.yml) from your CI at the full commit SHA of a release tag, so a pull request that breaks either fails:
+
+```yaml
+jobs:
+  renovate-policy:
+    uses: glockyco/renovate-config/.github/workflows/consumer.yml@<full commit SHA> # vX.Y.Z
+```
+
+It reports:
+
+- a lock file whose package manager enforces no three-day release age while lock file maintenance stays on for it,
+- a `global.json` SDK that differs from the SDK a `.nix` file pins, or that Renovate may update without it,
+- for a project that pins pnpm 11 or newer, build settings pnpm 11 removed and `.npmrc` settings other than authentication and registry, and for pnpm 12 or newer a dev shell pnpm older than 11, which cannot switch to it,
+- an OpenSpec pin in a hook or npm manifest that differs from the CLI of the omp-agent-setup workflow the repository calls, or a workflow reference Renovate may update without the pin.
+
+Run it locally from the repository root with `python3 path/to/renovate-config/scripts/check_consumer.py`. It reads tracked files only.
+
 ## Development
 
-Edit [default.json](default.json) to change the shared policy. [CI](.github/workflows/ci.yml) validates the preset with Renovate's own validator and checks the repository's [accepted policy](openspec/specs/shared-renovate-policy/spec.md) and [OpenSpec changes](openspec/changes). With Nix on a platform supported by [flake.nix](flake.nix), run both checks locally with:
+Edit [default.json](default.json) to change the shared policy. [CI](.github/workflows/ci.yml) validates the preset with Renovate's own validator, tests the [consumer check](scripts/check_consumer.py) and checks the repository's [accepted policy](openspec/specs/shared-renovate-policy/spec.md) and [OpenSpec changes](openspec/changes). With Nix on a platform supported by [flake.nix](flake.nix), run all checks locally with:
 
 ```sh
 nix flake check
 ```
+
+Consumers pin the consumer workflow by commit and Renovate proposes newer release tags to them. After merging a change to the [consumer check](scripts/check_consumer.py) or its [workflow](.github/workflows/consumer.yml), tag the merged commit with the next `vX.Y.Z`. Consumers pick up a preset change on Renovate's next run without a tag.
