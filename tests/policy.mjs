@@ -97,6 +97,32 @@ for (const updateType of ['minor', 'patch', 'digest', 'pin', 'pinDigest', 'lockF
   });
 }
 
+for (const [datasource, packageName] of [['npm', 'prettier'], ['npm', 'prettier-plugin-svelte'], ['npm', '@ianvs/prettier-plugin-sort-imports'], ['npm', '@biomejs/biome'], ['nuget', 'csharpier'], ['pypi', 'ruff']]) {
+  for (const updateType of ['minor', 'patch']) {
+    test(`${packageName} ${updateType} updates are pinned in the formatters group and stay routine`, async () => {
+      const result = await apply({ datasource, packageName, updateType });
+      assert.equal(result.groupName, 'formatters');
+      assert.equal(result.rangeStrategy, 'pin');
+      assert.equal(result.automerge, true);
+      assert.deepEqual(result.addLabels, ['routine']);
+    });
+  }
+}
+
+test('packages that only resemble formatters stay in the routine group', async () => {
+  for (const packageName of ['eslint-config-prettier', 'eslint-plugin-prettier', 'ruff-lsp']) {
+    const result = await apply({ packageName, updateType: 'patch' });
+    assert.equal(result.groupName, 'non-major dependencies');
+    assert.equal(result.rangeStrategy, undefined);
+  }
+});
+
+test('consumer groups override the formatters group', async () => {
+  const localRules = [{ matchPackageNames: ['@biomejs/**'], groupName: 'biome' }];
+  const result = await apply({ packageName: '@biomejs/biome', updateType: 'minor' }, localRules);
+  assert.equal(result.groupName, 'biome');
+});
+
 test('majors still wait for review without the routine label', async () => {
   const result = await apply({ packageName: 'unrelated-package', updateType: 'major' });
   assert.notEqual(result.automerge, true);

@@ -14,6 +14,8 @@ Add the preset to the repository's Renovate configuration:
 
 Renovate resolves this preset to [default.json](default.json), the source for scheduling, grouping, lock file maintenance and pull request limits. The shared rules collect routine updates and preserve upstream release families. Add repository-specific package rules in your own configuration to override shared groups where your project needs a different review boundary.
 
+Formatters (Prettier and its plugins, Biome, dprint, CSharpier, Ruff, Black and isort) are pinned and update in their own `formatters` pull request, because a new release can reformat files nobody changed. When that pull request fails its format check, run the repository's formatter on its branch and push the result. Lock file maintenance cannot move a pinned formatter, so the routine pull requests keep merging meanwhile.
+
 The preset does not install or enable Renovate. Once Renovate is enabled, it uses the inherited policy to open dependency update pull requests. Changes to this shared preset affect every repository that references it.
 
 ## Release age and automerge
