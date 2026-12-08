@@ -25,6 +25,12 @@
       "groupName": "non-major dependencies"
     },
     {
+      "description": "A formatter release can reformat files nobody changed, so the update fails the format check until someone formats the repository. Pin formatters so lock file maintenance cannot move them, and keep their updates out of the routine group, so such an update stalls alone and names its cause.",
+      "matchPackageNames": ["prettier", "prettier-plugin-*", "@*/prettier-plugin-*", "@prettier/**", "@biomejs/biome", "dprint", "csharpier", "ruff", "black", "isort"],
+      "rangeStrategy": "pin",
+      "groupName": "formatters"
+    },
+    {
       "description": "Routine updates merge themselves once required checks pass and the release is three days old. Majors still wait for a person or a session. The routine label tells tools that watch the repositories that a failing update has stalled, and stays when a consumer turns automerge off.",
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
       "automerge": true,
