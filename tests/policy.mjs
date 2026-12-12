@@ -8,6 +8,8 @@ const [renovateRoot, presetPath] = process.argv.slice(2);
 const { init } = await import(pathToFileURL(resolve(renovateRoot, 'dist/logger/index.js')));
 await init();
 const { applyPackageRules } = await import(pathToFileURL(resolve(renovateRoot, 'dist/util/package-rules/index.js')));
+const { filterVersions } = await import(pathToFileURL(resolve(renovateRoot, 'dist/workers/repository/process/lookup/filter.js')));
+const { get: getVersioning } = await import(pathToFileURL(resolve(renovateRoot, 'dist/modules/versioning/index.js')));
 const preset = JSON.parse(await readFile(presetPath, 'utf8'));
 
 function apply(dependency, localRules = []) {
@@ -56,6 +58,24 @@ for (const updateType of ['minor', 'patch']) {
 test('unrelated majors do not enter the routine group', async () => {
   const result = await apply({ packageName: 'unrelated-package', updateType: 'major' });
   assert.equal(result.groupName, undefined);
+});
+
+test('the SDK hold leaves .NET 10 patches, .NET 12 and non-SDK packages eligible', async () => {
+  const versions = ['10.0.405', '11.0.100-rc.2', '11.0.101', '12.0.100'];
+  const releases = versions.map(version => ({ version }));
+  const sdkVersions = ['10.0.405', '12.0.100'];
+  for (const [manager, datasource, packageName, expected] of [
+    ['github-actions', 'dotnet-version', 'dotnet-sdk', sdkVersions],
+    ['custom.regex', 'dotnet-version', 'dotnet-sdk', sdkVersions],
+    ['github-actions', 'dotnet-version', 'dotnet-runtime', versions],
+    ['nuget', 'nuget', 'Microsoft.Extensions.DependencyInjection', versions],
+    ['npm', 'npm', 'dotnet-sdk', versions],
+  ]) {
+    const config = await apply({ manager, datasource, packageName });
+    const versioning = getVersioning(datasource === 'nuget' ? 'nuget' : 'semver-coerced');
+    const candidates = filterVersions(config, '10.0.404', '12.0.100', releases, versioning);
+    assert.deepEqual(candidates.map(({ version }) => version), expected, packageName);
+  }
 });
 
 for (const packageName of ['@sveltejs/kit', '@sveltejs/adapter-cloudflare', '@sveltejs/adapter-static']) {
