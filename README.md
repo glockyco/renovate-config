@@ -24,6 +24,8 @@ Renovate proposes a release only once it is three days old. Routine updates, whi
 
 Routine pull requests carry the `routine` label, also where a repository turns automerge off. A routine update that keeps failing its checks has stalled, while a major waits for a deliberate upgrade. Workbench relies on the label to tell them apart.
 
+Renovate skips .NET SDK 11 because it adds no support time over .NET 10 LTS. .NET 10 patches and .NET 12 LTS remain eligible. The hold does not apply to NuGet libraries.
+
 Configure the same three-day gate in each package manager used for lock file maintenance, because Renovate cannot age what a lockfile refresh resolves. The preset clears Renovate's age setting only for lock file maintenance. See [Renovate's release-age guidance](https://docs.renovatebot.com/key-concepts/minimum-release-age/).
 
 If a manager cannot enforce the repository's release-age policy, disable lock file maintenance for that manager in a local package rule and explain why in its description:

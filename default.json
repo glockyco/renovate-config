@@ -44,6 +44,12 @@
       "addLabels": ["routine"]
     },
     {
+      "description": "Hold .NET SDK 11 because the STS release and .NET 10 LTS reach end of support on the same day. See https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core. Remove this rule after consumers move to .NET 12 LTS.",
+      "matchDatasources": ["dotnet-version"],
+      "matchPackageNames": ["dotnet-sdk"],
+      "allowedVersions": "!/^11\\./"
+    },
+    {
       "description": "SvelteKit packages release from one repository. Adapter majors require the matching Kit major, but Renovate's monorepo list does not cover them.",
       "matchSourceUrls": ["https://github.com/sveltejs/kit"],
       "groupName": "SvelteKit"
