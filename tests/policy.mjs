@@ -9,7 +9,7 @@ const { init } = await import(pathToFileURL(resolve(renovateRoot, 'dist/logger/i
 await init();
 const { applyPackageRules } = await import(pathToFileURL(resolve(renovateRoot, 'dist/util/package-rules/index.js')));
 const { filterVersions } = await import(pathToFileURL(resolve(renovateRoot, 'dist/workers/repository/process/lookup/filter.js')));
-const { api: semverCoerced } = await import(pathToFileURL(resolve(renovateRoot, 'dist/modules/versioning/semver-coerced/index.js')));
+const { get: getVersioning } = await import(pathToFileURL(resolve(renovateRoot, 'dist/modules/versioning/index.js')));
 const preset = JSON.parse(await readFile(presetPath, 'utf8'));
 
 function apply(dependency, localRules = []) {
@@ -61,15 +61,19 @@ test('unrelated majors do not enter the routine group', async () => {
 });
 
 test('the SDK hold leaves .NET 10 patches, .NET 12 and non-SDK packages eligible', async () => {
-  const releases = ['10.0.405', '11.0.100-rc.2', '11.0.101', '12.0.100'].map(version => ({ version }));
+  const versions = ['10.0.405', '11.0.100-rc.2', '11.0.101', '12.0.100'];
+  const releases = versions.map(version => ({ version }));
+  const sdkVersions = ['10.0.405', '12.0.100'];
   for (const [manager, datasource, packageName, expected] of [
-    ['github-actions', 'dotnet-version', 'dotnet-sdk', ['10.0.405', '12.0.100']],
-    ['custom.regex', 'dotnet-version', 'dotnet-sdk', ['10.0.405', '12.0.100']],
-    ['github-actions', 'dotnet-version', 'dotnet-runtime', releases.map(({ version }) => version)],
-    ['nuget', 'nuget', 'Microsoft.Extensions.DependencyInjection', releases.map(({ version }) => version)],
+    ['github-actions', 'dotnet-version', 'dotnet-sdk', sdkVersions],
+    ['custom.regex', 'dotnet-version', 'dotnet-sdk', sdkVersions],
+    ['github-actions', 'dotnet-version', 'dotnet-runtime', versions],
+    ['nuget', 'nuget', 'Microsoft.Extensions.DependencyInjection', versions],
+    ['npm', 'npm', 'dotnet-sdk', versions],
   ]) {
     const config = await apply({ manager, datasource, packageName });
-    const candidates = filterVersions(config, '10.0.404', '12.0.100', releases, semverCoerced);
+    const versioning = getVersioning(datasource === 'nuget' ? 'nuget' : 'semver-coerced');
+    const candidates = filterVersions(config, '10.0.404', '12.0.100', releases, versioning);
     assert.deepEqual(candidates.map(({ version }) => version), expected, packageName);
   }
 });
