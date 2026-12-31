@@ -8,6 +8,9 @@ file at a time. This check reads a consumer's checkout and reports:
   has lock file maintenance turned off,
 - versions that Renovate would update in one file while another file must match.
 
+Each consumer runs it in its own CI, so the pull request that causes a finding fails.
+A central audit would need access to every repository and would report it only later.
+
 Run it from the consumer's repository root. It exits 1 and prints one line per
 finding, or exits 0 silently.
 """
@@ -21,17 +24,11 @@ import re
 import subprocess
 import sys
 import tomllib
-import urllib.request
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 PRESET = "local>glockyco/renovate-config"
 MINIMUM_AGE_SECONDS = 3 * 24 * 60 * 60
-OPENSPEC_WORKFLOW = re.compile(
-    r"glockyco/omp-agent-setup/\.github/workflows/openspec\.yml@([0-9a-f]{40})"
-)
-OPENSPEC_HOOK = re.compile(r"Expected OpenSpec (\d+\.\d+\.\d+)")
-OPENSPEC_PACKAGE = "@fission-ai/openspec"
 
 
 @dataclass(frozen=True)
@@ -369,52 +366,7 @@ def check_pnpm(checkout: Checkout) -> list[str]:
     return findings
 
 
-def openspec_cli(sha: str) -> str:
-    url = f"https://raw.githubusercontent.com/glockyco/omp-agent-setup/{sha}/package.json"
-    with urllib.request.urlopen(url, timeout=30) as response:
-        manifest = json.load(response)
-    return manifest["devDependencies"][OPENSPEC_PACKAGE]
-
-
-def check_openspec(checkout: Checkout, config: dict, cli_for=openspec_cli) -> list[str]:
-    references = {
-        (name, match)
-        for name in checkout.files
-        if name.startswith(".github/workflows/")
-        for match in OPENSPEC_WORKFLOW.findall(checkout.text(name) or "")
-    }
-    pins = []
-    for name in checkout.files:
-        if "node_modules/" in name:
-            continue
-        text = checkout.text(name) or ""
-        pins += [(name, version) for version in OPENSPEC_HOOK.findall(text)]
-        if PurePosixPath(name).name == "package.json" and OPENSPEC_PACKAGE in text:
-            manifest = json.loads(text)
-            for section in ("dependencies", "devDependencies"):
-                version = manifest.get(section, {}).get(OPENSPEC_PACKAGE)
-                if version:
-                    pins.append((name, version))
-    if not references or not pins:
-        return []
-    findings = []
-    for workflow, sha in sorted(references):
-        cli = cli_for(sha)
-        for name, version in sorted(set(pins)):
-            if version != cli:
-                findings.append(
-                    f"{name}: pins OpenSpec {version}, but {workflow} runs the omp-agent-setup workflow at {sha[:7]}, "
-                    f"which installs {cli}. Move them together."
-                )
-        if not disabled(config, "github-actions", "minor", workflow, "glockyco/omp-agent-setup"):
-            findings.append(
-                f"{workflow}: Renovate can update the omp-agent-setup workflow reference alone, away from the OpenSpec "
-                "version the hooks or hosts pin. Disable that dependency and move it with the pins."
-            )
-    return findings
-
-
-def check(root: Path, cli_for=openspec_cli) -> list[str]:
+def check(root: Path) -> list[str]:
     checkout = Checkout(root)
     name, config = renovate_config(checkout)
     if name is None:
@@ -425,7 +377,6 @@ def check(root: Path, cli_for=openspec_cli) -> list[str]:
         check_release_age(checkout, config)
         + check_dotnet_sdk(checkout, config)
         + check_pnpm(checkout)
-        + check_openspec(checkout, config, cli_for)
     )
 
 

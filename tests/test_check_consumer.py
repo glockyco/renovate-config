@@ -10,7 +10,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 from check_consumer import check, duration_seconds  # noqa: E402
 
 PRESET = {"extends": ["local>glockyco/renovate-config"]}
-SHA = "18cd7ba16f9514b649004d4e0c3fd9282765050f"
 
 
 class Repository:
@@ -24,8 +23,8 @@ class Repository:
             path.write_text(content)
         subprocess.run(["git", "add", "-A"], cwd=self.root, check=True)
 
-    def check(self, cli: str = "2.3.0") -> list[str]:
-        return check(self.root, cli_for=lambda sha: cli)
+    def check(self) -> list[str]:
+        return check(self.root)
 
     def close(self) -> None:
         self.directory.cleanup()
@@ -36,10 +35,10 @@ def renovate(**config) -> str:
 
 
 class CheckTest(unittest.TestCase):
-    def findings(self, files: dict[str, str], cli: str = "2.3.0") -> list[str]:
+    def findings(self, files: dict[str, str]) -> list[str]:
         repository = Repository(files)
         try:
-            return repository.check(cli)
+            return repository.check()
         finally:
             repository.close()
 
@@ -99,7 +98,7 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(self.findings({**files, "pyproject.toml": "[tool.uv]\nexclude-newer = '3 days'\n"}), [])
 
     def test_a_lock_without_its_manifest_is_ignored(self):
-        self.assertEqual(self.findings({"renovate.json": renovate(), "nix/openspec/package-lock.json": "{}"}), [])
+        self.assertEqual(self.findings({"renovate.json": renovate(), "nix/tool/package-lock.json": "{}"}), [])
 
     def test_nuget_needs_maintenance_disabled(self):
         files = {"src/App/App.csproj": "<Project/>", "src/App/packages.lock.json": "{}"}
@@ -189,39 +188,6 @@ class CheckTest(unittest.TestCase):
             ".npmrc": "engine-strict=true\n",
         }
         self.assertEqual(self.findings(files), [])
-
-    def openspec_files(self, hook: str, rules: list) -> dict[str, str]:
-        return {
-            "renovate.json": renovate(packageRules=rules),
-            "scripts/validate-openspec.sh": f'echo "Expected OpenSpec {hook}, observed $version."',
-            ".github/workflows/ci.yml": f"uses: glockyco/omp-agent-setup/.github/workflows/openspec.yml@{SHA} # v0.25.0",
-        }
-
-    def test_openspec_hook_must_match_the_workflow_cli(self):
-        rule = {"matchManagers": ["github-actions"], "matchPackageNames": ["glockyco/omp-agent-setup"], "enabled": False}
-        self.assertEqual(self.findings(self.openspec_files("2.3.0", [rule])), [])
-        findings = self.findings(self.openspec_files("2.2.0", [rule]))
-        self.assertEqual(len(findings), 1)
-        self.assertIn("pins OpenSpec 2.2.0", findings[0])
-        self.assertIn("which installs 2.3.0", findings[0])
-
-    def test_openspec_workflow_must_not_update_alone(self):
-        findings = self.findings(self.openspec_files("2.3.0", []))
-        self.assertEqual(len(findings), 1)
-        self.assertIn("update the omp-agent-setup workflow reference alone", findings[0])
-
-    def test_npm_openspec_pin_counts(self):
-        rule = {"matchManagers": ["github-actions"], "matchPackageNames": ["glockyco/omp-agent-setup"], "enabled": False}
-        files = {
-            "renovate.json": renovate(packageRules=[rule]),
-            "windows/npm/package.json": json.dumps({"dependencies": {"@fission-ai/openspec": "2.2.0"}}),
-            "windows/npm/package-lock.json": "{}",
-            "windows/npm/.npmrc": "min-release-age=3\n",
-            ".github/workflows/check.yml": f"uses: glockyco/omp-agent-setup/.github/workflows/openspec.yml@{SHA}",
-        }
-        findings = self.findings(files)
-        self.assertEqual(len(findings), 1)
-        self.assertIn("windows/npm/package.json: pins OpenSpec 2.2.0", findings[0])
 
 
 class SpecialEntryTest(unittest.TestCase):
