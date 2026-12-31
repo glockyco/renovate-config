@@ -25,7 +25,7 @@
       "groupName": "non-major dependencies"
     },
     {
-      "description": "A formatter release can reformat files nobody changed, so the update fails the format check until someone formats the repository. Pin formatters so lock file maintenance cannot move them, and keep their updates out of the routine group, so such an update stalls alone and names its cause.",
+      "description": "A formatter release can reformat files nobody changed, so the update fails the format check until someone formats the repository. Pin formatters so lock file maintenance cannot move them, and keep their updates out of the routine group, so such an update stalls alone and names its cause. Linters stay in the routine group because a new finding names the file that needs work.",
       "matchPackageNames": ["prettier", "prettier-plugin-*", "@*/prettier-plugin-*", "@prettier/**", "@biomejs/biome", "dprint", "csharpier", "ruff", "black", "isort"],
       "rangeStrategy": "pin",
       "groupName": "formatters"
@@ -37,7 +37,7 @@
       "addLabels": ["routine"]
     },
     {
-      "description": "A pin is routine when it keeps the major version of the current value. A pin selects the newest release the current value allows, and an open range or a bare NuGet minimum allows new majors, so such a pin is a major upgrade and waits for review.",
+      "description": "A pin is routine when it keeps the major version of the current value. A pin selects the newest release the current value allows, and an open range or a bare NuGet minimum allows new majors, so such a pin is a major upgrade and waits for review. Pins have their own rule because Renovate merges labels across rules, so a later rule could not remove the routine label.",
       "matchUpdateTypes": ["pin"],
       "matchJsonata": ["$number($match(currentValue, /[0-9]+/, 1).match) = newMajor"],
       "automerge": true,
